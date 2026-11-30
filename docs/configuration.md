@@ -40,11 +40,13 @@ defaults:
   version: "1.0"
   author: "Jane Doe"
   max_pages: 20      # optional: warn when the body is longer
+  # page_label: "Annex A"   # optional: prefix of the footer page number
 
 sections:            # optional: front pages, all default to true
   cover: true
   version_history: true
   toc: true
+  # front_numbering: roman  # optional: number the contents pages apart
 
 fonts:               # optional
   family: "helvetica"   # helvetica | dejavu | mapping of TTF paths
@@ -125,6 +127,7 @@ Markdown frontmatter.
 | `version` | str | Default version if the document frontmatter doesn't specify one |
 | `author` | str | Default author name |
 | `max_pages` | int | Optional page limit for the document body. Not set by default (no limit). See [Page count and page limit](#page-count-and-page-limit). |
+| `page_label` | str | Optional text printed before the page number in the footer: `"Annex A"` gives "Annex A · Page 1 of 5". Not set by default. See [Page numbering](#page-numbering). |
 
 ### `sections` (optional)
 
@@ -135,8 +138,9 @@ Chooses which front pages are generated before the body.
 | `cover` | bool | Cover page. Default: `true`. |
 | `version_history` | bool | Version history page. Default: `true`. |
 | `toc` | bool | Table of contents. Default: `true`. |
+| `front_numbering` | `"arabic"` \| `"roman"` | How the pages between the unnumbered front pages and the body (the table of contents) are numbered. Default: `"arabic"`. See [Page numbering](#page-numbering). |
 
-A document can override any of the three in its frontmatter (see
+A document can override any of them in its frontmatter (see
 [Document-level frontmatter](#document-level-frontmatter)); the frontmatter
 wins over the config. Leaving the block out keeps all three pages, exactly
 as in earlier versions.
@@ -292,10 +296,12 @@ author: "Author Name"
 status: "Final"
 confidentiality: "Internal"
 max_pages: 12            # overrides defaults.max_pages
+page_label: "Annex A"    # overrides defaults.page_label
 sections:                # overrides the config's sections block
   cover: true
   version_history: false
   toc: false
+  front_numbering: roman
 ---
 ```
 
@@ -303,7 +309,7 @@ None of these are strictly required. If `title` is missing, CorpDoc uses the
 first `# H1` heading. If `subtitle` is missing and an `## H2` follows the
 H1 directly, that becomes the subtitle.
 
-Under `sections`, list only the keys you want to change. The three keys are
+Under `sections`, list only the keys you want to change. The keys are
 also accepted at the top level of the frontmatter (`toc: false`).
 
 ## Page count and page limit
@@ -339,6 +345,56 @@ print(result.body_pages)  # 11
 print(result.max_pages)  # 12, or None when no limit is set
 print(result.over_limit)  # False
 ```
+
+## Page numbering
+
+The cover and the version history are never numbered. By default, every page
+after them shares one sequence, so the table of contents is "Page 1" and the
+body starts on the page after it.
+
+**Number the contents pages apart.** With `front_numbering: roman` (under
+`sections`, in the config or in the frontmatter) the contents pages are
+numbered i, ii, ... of their own count, and the body starts at "Page 1 of N",
+where N is the number of body pages. The footer then shows the same count
+that `max_pages` checks and that the CLI reports as *body*, which is what a
+reader with a page limit in mind wants to see. The table of contents prints
+the body page numbers.
+
+```yaml
+sections:
+  front_numbering: roman
+```
+
+Without a table of contents there is nothing between the unnumbered pages and
+the body, and the option changes nothing.
+
+**Label the page numbers.** `page_label` (in `defaults`, or in the frontmatter
+of one document) is printed before the page number, separated by " · ":
+
+```yaml
+---
+title: "Annex A. Team"
+page_label: "Annex A"
+sections:
+  cover: false
+  version_history: false
+  toc: false
+---
+```
+
+The footer reads "Annex A · Page 1 of 5". This is meant for annexes that are
+rendered as separate files and merged into one PDF afterwards: each keeps its
+own numbering, and the label tells the reader which document a page belongs
+to.
+
+## Page breaks and headings
+
+A heading is never left alone at the bottom of a page. Before a heading (or a
+run of consecutive headings), CorpDoc checks that the heading and the start of
+the block that follows fit in what is left of the page, and starts a new page
+when they do not. "The start of the block" is the header and first row of a
+table, the first three lines of a paragraph, or a whole figure with its
+caption. There is nothing to configure.
 
 ## Images
 

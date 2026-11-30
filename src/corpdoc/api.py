@@ -44,7 +44,7 @@ from reportlab.platypus.tableofcontents import TableOfContents
 from corpdoc._util import as_bool, warn, xml_escape
 from corpdoc.canvas import CorpCanvas
 from corpdoc.colors import assign_roles, extract_colors_from_svg
-from corpdoc.flowables import CoverPageFlowable, HRLine
+from corpdoc.flowables import CoverPageFlowable, HRLine, guard_headings
 from corpdoc.fonts import resolve_fonts, warn_unsupported
 from corpdoc.i18n import t
 from corpdoc.images import build_image_flowables
@@ -88,8 +88,15 @@ class RenderResult(str):
 class _BodyStart(ActionFlowable):
     """Zero-size marker: records the page on which the document body starts."""
 
+    def __init__(self, corp_data=None):
+        ActionFlowable.__init__(self)
+        self.corp_data = corp_data
+
     def apply(self, doc):
         doc.body_start_page = max(1, doc.page)
+        if self.corp_data is not None:
+            # Read by the canvas when it numbers the pages (front_numbering).
+            self.corp_data["body_start_page"] = doc.body_start_page
 
 
 class _RenderContext:
@@ -155,6 +162,9 @@ class CorpDocTemplate(BaseDocTemplate):
     # Leading pages without a page number (cover, version history). The TOC
     # prints the same numbers as the page footers.
     unnumbered_pages = 0
+    # "roman": the pages before the body are numbered apart and the body
+    # starts at page 1 (see `sections.front_numbering`).
+    front_numbering = "arabic"
 
     def afterFlowable(self, flowable):
         if not isinstance(flowable, Paragraph):
@@ -162,6 +172,9 @@ class CorpDocTemplate(BaseDocTemplate):
         level = {"CH1": 0, "CH2": 1, "CH3": 2}.get(flowable.style.name)
         if level is not None:
             page = self.page - self.unnumbered_pages
+            body_start = getattr(self, "body_start_page", None)
+            if self.front_numbering == "roman" and body_start:
+                page = self.page - (body_start - 1)
             # The TOC parses each entry as paragraph markup, so the plain
             # text has to be escaped again.
             self.notify("TOCEntry", (level, xml_escape(flowable.getPlainText()), page))
@@ -335,6 +348,8 @@ class CorpDoc:
         # Cover and version history carry no header/footer and no page number.
         corp_data["unnumbered_pages"] = int(sections["cover"]) + int(sections["version_history"])
         doc.unnumbered_pages = corp_data["unnumbered_pages"]
+        corp_data["front_numbering"] = doc.front_numbering = self._resolve_front_numbering(meta)
+        corp_data["page_label"] = self._resolve_page_label(meta)
 
         canvases = []
 
@@ -347,6 +362,7 @@ class CorpDoc:
         ctx.mermaid = MermaidRenderer(self.cfg)
         try:
             body = self._build_body(blocks, ctx)
+            ctx.note_plain(corp_data["page_label"])
             # One warning per render for characters that would come out as
             # boxes. Frontmatter values are drawn on the cover and the version
             # history, in the regular and the bold face.
@@ -356,8 +372,9 @@ class CorpDoc:
             warn_unsupported(ctx.drawn, self.fonts)
             if body:
                 body = self._open_body_in_landscape(doc, elements, body)
-                elements.append(_BodyStart())
-                elements.extend(body)
+                elements.append(_BodyStart(corp_data))
+                # A heading never stays alone at the bottom of a page.
+                elements.extend(guard_headings(body))
             if sections["toc"]:
                 # The TOC is filled from the headings found while laying out
                 # the body, so it needs (at least) a second pass.
@@ -468,6 +485,44 @@ class CorpDoc:
                     value = as_bool(source[key], value)
             resolved[key] = value
         return resolved
+
+    FRONT_NUMBERING = ("arabic", "roman")
+
+    def _resolve_front_numbering(self, meta):
+        """
+        How the pages before the body (the table of contents) are numbered:
+        "arabic" (default, one sequence for contents and body) or "roman"
+        (contents i, ii, ...; the body starts at 1). Same precedence as the
+        other `sections` keys: frontmatter > config > default.
+        """
+        cfg_sections = self.cfg.get("sections")
+        fm_sections = meta.get("sections")
+        sources = (
+            ("config", cfg_sections if isinstance(cfg_sections, dict) else {}),
+            ("frontmatter", meta),
+            ("frontmatter", fm_sections if isinstance(fm_sections, dict) else {}),
+        )
+        value = self.FRONT_NUMBERING[0]
+        for origin, source in sources:
+            raw = source.get("front_numbering")
+            if raw in (None, ""):
+                continue
+            choice = str(raw).strip().lower()
+            if choice in self.FRONT_NUMBERING:
+                value = choice
+            else:
+                warn(
+                    f"front_numbering must be one of {', '.join(self.FRONT_NUMBERING)} "
+                    f"(got {raw!r} in the {origin}); value ignored.",
+                )
+        return value
+
+    def _resolve_page_label(self, meta):
+        """Footer page label: frontmatter `page_label` > `defaults.page_label` > none."""
+        for raw in (meta.get("page_label"), (self.cfg.get("defaults") or {}).get("page_label")):
+            if raw not in (None, "") and not isinstance(raw, (dict, list, bool)):
+                return str(raw).strip()
+        return ""
 
     def _resolve_max_pages(self, meta):
         """

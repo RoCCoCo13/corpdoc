@@ -3,6 +3,7 @@ Custom ReportLab Flowables for CorpDoc.
 
 Provides:
 - HRLine: horizontal rule with width percentage
+- HeadingGuard / guard_headings: keep a heading with the block that follows it
 - CoverPageFlowable: full cover page with pluggable styles.
 
 Cover styles
@@ -32,8 +33,17 @@ from datetime import date
 
 from reportlab.lib.colors import HexColor, white
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.units import cm
-from reportlab.platypus import Flowable
+from reportlab.lib.units import cm, mm
+from reportlab.platypus import (
+    CondPageBreak,
+    Flowable,
+    KeepTogether,
+    PageBreak,
+    Paragraph,
+    Spacer,
+    Table,
+)
+from reportlab.platypus.doctemplate import ActionFlowable
 
 from corpdoc.colors import lighten
 from corpdoc.fonts import BUILTIN_FONTS
@@ -59,6 +69,89 @@ class HRLine(Flowable):
         self.canv.setLineWidth(self.thickness)
         y = self.spaceAfter + self.thickness / 2
         self.canv.line(0, y, self._w, y)
+
+
+# Paragraph style names of the body headings (H1 to H4).
+HEADING_STYLES = ("CH1", "CH2", "CH3", "CH4")
+
+
+def _is_heading(flowable):
+    style = getattr(flowable, "style", None)
+    return isinstance(flowable, Paragraph) and getattr(style, "name", None) in HEADING_STYLES
+
+
+class HeadingGuard(CondPageBreak):
+    """
+    Zero-size flowable placed before a run of headings. It breaks the page
+    unless the run and the start of the block after it fit in what is left
+    of the page, so a heading never ends a page on its own.
+
+    "The start of the block" is: the header and first row of a table, up to
+    three lines of a paragraph, a whole figure (image and caption), and at
+    most 40 mm of anything else.
+    """
+
+    MAX_OTHER = 40 * mm
+    PARAGRAPH_LINES = 3
+    TABLE_ROWS = 2
+
+    def __init__(self, run, following=None):
+        CondPageBreak.__init__(self, 0)
+        self.run = list(run)
+        self.following = following
+
+    def _height(self, flowable, aW):
+        return flowable.wrapOn(self.canv, aW, 100000)[1]
+
+    def _needed(self, aW):
+        need = 0
+        for flowable in self.run:
+            need += self._height(flowable, aW)
+            if not isinstance(flowable, HRLine):  # HRLine.wrap includes its spacing
+                need += flowable.getSpaceBefore() + flowable.getSpaceAfter()
+        nxt = self.following
+        if nxt is None or isinstance(nxt, (ActionFlowable, PageBreak, CondPageBreak)):
+            return need
+        if isinstance(nxt, Table):
+            self._height(nxt, aW)
+            return need + sum(nxt._rowHeights[: self.TABLE_ROWS])
+        if isinstance(nxt, Paragraph):
+            lines = self.PARAGRAPH_LINES * nxt.style.leading
+            return need + min(self._height(nxt, aW), lines)
+        if isinstance(nxt, KeepTogether):
+            return need + sum(self._height(child, aW) for child in nxt._content)
+        return need + min(self._height(nxt, aW), self.MAX_OTHER)
+
+    def wrap(self, aW, aH):
+        frame = self._doctemplateAttr("frame")
+        if frame is not None and getattr(frame, "_atTop", False):
+            # Nothing above on this page: a break would only add a blank page.
+            return 0, 0
+        self.height = self._needed(aW)
+        return CondPageBreak.wrap(self, aW, aH)
+
+
+def guard_headings(flowables):
+    """
+    Return `flowables` with a `HeadingGuard` before each run of headings.
+
+    A run is one or more consecutive headings together with the rules and
+    spacers between and after them.
+    """
+    out = []
+    i, n = 0, len(flowables)
+    while i < n:
+        if not _is_heading(flowables[i]):
+            out.append(flowables[i])
+            i += 1
+            continue
+        j = i
+        while j < n and (_is_heading(flowables[j]) or isinstance(flowables[j], (HRLine, Spacer))):
+            j += 1
+        out.append(HeadingGuard(flowables[i:j], flowables[j] if j < n else None))
+        out.extend(flowables[i:j])
+        i = j
+    return out
 
 
 class CoverPageFlowable(Flowable):

@@ -74,6 +74,9 @@ Typst, or fight with Word templates.
   contents on or off, per company or per document
 - 📏 **Page count and page limit** — every render reports total and body
   pages; `max_pages` warns, `--strict` fails
+- 📑 **Page layout that reads well** — a heading is never left alone at the
+  bottom of a page; optional roman numbering for the contents pages and a
+  footer label per document ("Annex A · Page 1 of 5")
 - 🧜 **Mermaid diagrams, rendered locally** when the Mermaid CLI (`mmdc`) is
   installed — nothing is sent to an online service
 - 🤖 **AI-ready** — comes with a `SKILL.md` any LLM can follow

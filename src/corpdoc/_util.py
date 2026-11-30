@@ -26,3 +26,30 @@ def warn(message):
 def xml_escape(text):
     """Escape text for ReportLab paragraph markup."""
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def to_roman(number):
+    """Lower-case roman numeral for a positive whole number (4 -> "iv")."""
+    number = int(number)
+    if number < 1:
+        return str(number)
+    out = []
+    for value, digit in (
+        (1000, "m"),
+        (900, "cm"),
+        (500, "d"),
+        (400, "cd"),
+        (100, "c"),
+        (90, "xc"),
+        (50, "l"),
+        (40, "xl"),
+        (10, "x"),
+        (9, "ix"),
+        (5, "v"),
+        (4, "iv"),
+        (1, "i"),
+    ):
+        while number >= value:
+            out.append(digit)
+            number -= value
+    return "".join(out)
