@@ -208,3 +208,65 @@ def test_image_block_alt_text_spanning_two_source_lines():
 def test_image_followed_by_text_on_next_line_is_not_a_block_image():
     blocks = parse_blocks("![Alt](a.png)\nCaption-like text")
     assert [b["type"] for b in blocks] == ["p"]
+
+
+# ── SVG sizing and safety ─────────────────────────────────────────────────
+
+
+def _svg(tmp_path, attrs, name="u.svg"):
+    path = tmp_path / name
+    path.write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" {attrs}>'
+        '<rect width="200" height="100" fill="#336699"/></svg>',
+        encoding="utf-8",
+    )
+    return path
+
+
+@pytest.mark.parametrize(
+    ("attrs", "expected"),
+    [
+        ('width="200" height="100" viewBox="0 0 200 100"', (200, 100)),  # user units
+        ('width="200px" height="100px" viewBox="0 0 200 100"', (200, 100)),
+        ('viewBox="0 0 200 100"', (200, 100)),
+        ('width="400" height="200" viewBox="0 0 200 100"', (400, 200)),
+        ('width="50mm" height="25mm" viewBox="0 0 200 100"', (141.73, 70.87)),  # physical
+        ('width="2in" height="1in" viewBox="0 0 200 100"', (144, 72)),
+    ],
+)
+def test_svg_natural_size_one_pixel_is_one_point(tmp_path, attrs, expected):
+    """Same convention as bitmaps (1 px = 1 pt); physical units keep their real size."""
+    from reportlab.graphics.shapes import Drawing
+
+    from corpdoc.images import build_image_flowables
+
+    _svg(tmp_path, attrs)
+    styles = CorpDoc(config=MINIMAL_CONFIG).styles
+    drawing = _find(build_image_flowables("u.svg", "", str(tmp_path), 450, 700, styles), Drawing)[0]
+    assert (drawing.width, drawing.height) == pytest.approx(expected, abs=0.01)
+
+
+def test_svg_with_exploding_use_references_does_not_hang(tmp_path, capsys):
+    """CVE-2026-132275: nested <use> groups multiply the work tenfold per level."""
+    import time
+
+    levels = 6
+    groups = ['<g id="g0"><rect width="1" height="1"/></g>']
+    for n in range(1, levels + 1):
+        uses = "".join(f'<use href="#g{n - 1}" xlink:href="#g{n - 1}"/>' for _ in range(10))
+        groups.append(f'<g id="g{n}">{uses}</g>')
+    (tmp_path / "bomb.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+        'width="10" height="10"><defs>' + "".join(groups) + f'</defs><use href="#g{levels}" '
+        f'xlink:href="#g{levels}"/></svg>',
+        encoding="utf-8",
+    )
+    out = tmp_path / "out.pdf"
+
+    start = time.monotonic()
+    CorpDoc(config=MINIMAL_CONFIG).render(
+        "# T\n\n![Bomb](bomb.svg)\n\nAfter.\n", output=str(out), base_dir=str(tmp_path)
+    )
+
+    assert time.monotonic() - start < 10
+    assert "After." in _pdf_text(out)

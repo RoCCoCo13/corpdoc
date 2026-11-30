@@ -14,9 +14,9 @@ import re
 from PIL import Image as PILImage
 from reportlab.lib.units import mm
 from reportlab.platypus import Image, KeepTogether, Paragraph, Spacer
-from svglib.svglib import svg2rlg
 
 from corpdoc._util import warn, xml_escape
+from corpdoc.svg import load_svg
 
 _REMOTE_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*://|^data:", re.IGNORECASE)
 
@@ -50,9 +50,7 @@ def _placeholder(reason, src, alt, styles):
 
 
 def _load_svg(path, max_w, max_h, scale):
-    drawing = svg2rlg(path)
-    if drawing is None or drawing.width <= 0 or drawing.height <= 0:
-        raise ValueError("not a valid SVG")
+    drawing = load_svg(path)
     w, h = fit_size(drawing.width * scale, drawing.height * scale, max_w, max_h)
     factor = w / drawing.width
     if factor != 1:

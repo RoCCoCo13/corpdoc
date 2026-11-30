@@ -422,6 +422,9 @@ A Markdown paragraph that contains only an image is drawn as a figure:
   instead.
 - SVG files are drawn as vectors through svglib, with the same limits as SVG
   logos (no gradients or filters).
+- Natural size: one pixel is one point, for bitmaps and for SVGs sized in
+  pixels (or with only a `viewBox`). An SVG sized in mm, cm, in or pt keeps
+  that physical size.
 
 ## Lists and links
 

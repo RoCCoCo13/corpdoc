@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Security
+- Requires `svglib >= 2.3.1`, which fixes CVE-2026-132275: a small crafted SVG
+  (nested `<use>` references) could keep a render busy for minutes and use
+  hundreds of MB of memory. SVG images and SVG logos were affected.
+
 ### Added
 - **Footer page label.** `page_label` (frontmatter, or `defaults.page_label`
   in the config; the frontmatter wins) is printed before the page number:
@@ -25,6 +30,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   lines of a paragraph, a whole figure). Documents in which a heading used to
   be stranded at the bottom of a page paginate differently; the body can
   become longer by the space that is left free.
+- SVGs keep their size with the new svglib: one pixel is still one point, as
+  for bitmaps. SVGs sized in physical units (mm, cm, in) are unchanged; an
+  SVG sized in `pt` is now drawn at that size (svglib 1.x drew it 25 % larger).
+- `opacity` in SVG logos and images is now honoured (svglib 1.x ignored it),
+  so semi-transparent shapes look as designed.
 
 ## [0.5.0] — 2026-11-15
 
