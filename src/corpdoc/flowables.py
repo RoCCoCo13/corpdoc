@@ -91,6 +91,12 @@ class HeadingGuard(CondPageBreak):
     most 40 mm of anything else.
     """
 
+    # The frame must treat the guard as not being there: the space between
+    # the previous block and the heading collapses as usual, and a heading
+    # at the top of a page still starts at the top.
+    _ZEROSIZE = True
+    _SPACETRANSFER = True
+
     MAX_OTHER = 40 * mm
     PARAGRAPH_LINES = 3
     TABLE_ROWS = 2
@@ -129,6 +135,24 @@ class HeadingGuard(CondPageBreak):
             return 0, 0
         self.height = self._needed(aW)
         return CondPageBreak.wrap(self, aW, aH)
+
+
+def pop_heading_run(flowables):
+    """
+    Remove and return the run of headings (with their rules and spacers) at
+    the end of `flowables`, or an empty list when it does not end with one.
+    """
+    start = len(flowables)
+    while start > 0 and (
+        _is_heading(flowables[start - 1]) or isinstance(flowables[start - 1], (HRLine, Spacer))
+    ):
+        start -= 1
+    # A run starts at a heading; leading rules and spacers belong to the text before.
+    while start < len(flowables) and not _is_heading(flowables[start]):
+        start += 1
+    run = flowables[start:]
+    del flowables[start:]
+    return run
 
 
 def guard_headings(flowables):

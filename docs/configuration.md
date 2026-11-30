@@ -396,6 +396,9 @@ when they do not. "The start of the block" is the header and first row of a
 table, the first three lines of a paragraph, or a whole figure with its
 caption. There is nothing to configure.
 
+The headings right above a wide table (one that switches the page to
+landscape) are placed on that landscape page, above the table.
+
 ## Images
 
 A Markdown paragraph that contains only an image is drawn as a figure:

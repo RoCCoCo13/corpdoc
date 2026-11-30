@@ -168,3 +168,71 @@ def test_unknown_front_numbering_warns_and_keeps_default(tmp_path, capsys):
     result, pages = _render(tmp_path, "# T\n\nText.\n", **cfg)
     assert "front_numbering" in capsys.readouterr().err
     assert f"Page 1 of {result.total_pages - 2}" in pages[2]
+
+
+# ── Review fixes ──────────────────────────────────────────────────────────
+
+
+def _positions(pdf, wanted):
+    """Vertical position of each wanted line, as (page, y)."""
+    found = {}
+    for number, page in enumerate(pypdf.PdfReader(str(pdf)).pages, 1):
+
+        def visit(text, cm, tm, font_dict, font_size, number=number):
+            key = text.strip()
+            if key in wanted:
+                found[key] = (number, round(cm[1] * tm[4] + cm[3] * tm[5] + cm[5], 1))
+
+        page.extract_text(visitor_text=visit)
+    return found
+
+
+def test_guard_does_not_change_the_space_above_headings(tmp_path, monkeypatch):
+    from corpdoc import api
+
+    md = (
+        "# First\n\nIntro paragraph.\n\n## Second level\n\nText after.\n\n"
+        "### Third level\n\n- item\n\n#### Fourth level\n\nMore.\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n"
+        "## After table\n\nEnd.\n"
+    )
+    wanted = {"First", "Second level", "Third level", "Fourth level", "After table", "End."}
+    config = {**MINIMAL_CONFIG, "sections": NO_FRONT}
+
+    CorpDoc(config=config).render(md, output=str(tmp_path / "guarded.pdf"))
+    monkeypatch.setattr(api, "guard_headings", lambda flowables: flowables)
+    CorpDoc(config=config).render(md, output=str(tmp_path / "plain.pdf"))
+
+    guarded = _positions(tmp_path / "guarded.pdf", wanted)
+    assert set(guarded) == wanted
+    assert guarded == _positions(tmp_path / "plain.pdf", wanted)
+
+
+WIDE = "| " + " | ".join("ABCDEFGHI") + " |\n|" + "---|" * 9 + "\n|" + " 1 |" * 9 + "\n"
+
+
+def test_heading_goes_onto_the_landscape_page_of_its_wide_table(tmp_path):
+    for lines in (3, 12, 24):
+        md = f"# T\n\n{_filler(lines)}\n\n## Wide heading\n\n### Sub heading\n\n{WIDE}\nEnd.\n"
+        out = tmp_path / "out.pdf"
+        CorpDoc(config={**MINIMAL_CONFIG, "sections": NO_FRONT}).render(md, output=str(out))
+
+        reader = pypdf.PdfReader(str(out))
+        texts = [" ".join(p.extract_text().split()) for p in reader.pages]
+        (page,) = [i for i, t in enumerate(texts) if "Wide heading" in t]
+        assert "Sub heading" in texts[page] and "A B C D" in texts[page], lines
+        box = reader.pages[page].mediabox
+        assert box.width > box.height, lines
+        assert "Filler line" not in texts[page], lines
+
+
+def test_body_opening_with_heading_and_wide_table_has_no_blank_page(tmp_path):
+    out = tmp_path / "out.pdf"
+    result = CorpDoc(config={**MINIMAL_CONFIG, "sections": NO_FRONT}).render(
+        f"## Wide heading\n\n{WIDE}\nEnd.\n", output=str(out)
+    )
+
+    reader = pypdf.PdfReader(str(out))
+    first = " ".join(reader.pages[0].extract_text().split())
+    assert "Wide heading" in first and "A B C D" in first
+    assert reader.pages[0].mediabox.width > reader.pages[0].mediabox.height
+    assert result.total_pages == result.body_pages == 2

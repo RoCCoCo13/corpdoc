@@ -27,9 +27,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A heading no longer ends a page on its own.** A heading, or a run of
   consecutive headings, moves to the next page unless it fits together with
   the start of the block after it (header and first row of a table, three
-  lines of a paragraph, a whole figure). Documents in which a heading used to
-  be stranded at the bottom of a page paginate differently; the body can
-  become longer by the space that is left free.
+  lines of a paragraph, a whole figure). The headings right above a wide
+  table go with it onto its landscape page. Documents in which a heading used
+  to be stranded at the bottom of a page paginate differently; the body can
+  become longer by the space that is left free. Spacing is unchanged.
 - SVGs keep their size with the new svglib: one pixel is still one point, as
   for bitmaps. SVGs sized in physical units (mm, cm, in) are unchanged; an
   SVG sized in `pt` is now drawn at that size (svglib 1.x drew it 25 % larger).

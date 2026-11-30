@@ -44,7 +44,7 @@ from reportlab.platypus.tableofcontents import TableOfContents
 from corpdoc._util import as_bool, warn, xml_escape
 from corpdoc.canvas import CorpCanvas
 from corpdoc.colors import assign_roles, extract_colors_from_svg
-from corpdoc.flowables import CoverPageFlowable, HRLine, guard_headings
+from corpdoc.flowables import CoverPageFlowable, HRLine, guard_headings, pop_heading_run
 from corpdoc.fonts import resolve_fonts, warn_unsupported
 from corpdoc.i18n import t
 from corpdoc.images import build_image_flowables
@@ -762,8 +762,12 @@ class CorpDoc:
                     for cell in row:
                         ctx.note(cell, "bold" if ri == 0 else "regular")
                 if self._needs_landscape(b["rows"]):
+                    # The headings right above a wide table go with it onto
+                    # the landscape page instead of ending the page before.
+                    headings = pop_heading_run(els)
                     els.append(NextPageTemplate("landscape"))
                     els.append(PageBreak())
+                    els.extend(headings)
                     els.extend(self._build_table(b["rows"], page_width=landscape(A4)[0]))
                     els.append(NextPageTemplate("portrait"))
                     els.append(PageBreak())
