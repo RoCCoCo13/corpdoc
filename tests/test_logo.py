@@ -183,3 +183,12 @@ def test_render_with_a_logo_that_cannot_be_drawn_still_produces_the_pdf(tmp_path
 
     assert out.exists()
     assert capsys.readouterr().err.count("logo") == 1  # once, not once per page
+
+
+def test_svg_logo_size_is_one_point_per_pixel():
+    path = _write(SIMPLE_SVG, ".svg")  # 100 x 40 user units
+    try:
+        logo = Logo({"logo": {"svg": path}})
+        assert (logo.width, logo.height) == (100, 40)
+    finally:
+        os.unlink(path)

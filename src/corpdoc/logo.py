@@ -11,9 +11,9 @@ import os
 
 from PIL import Image as PILImage
 from reportlab.graphics import renderPDF
-from svglib.svglib import svg2rlg
 
 from corpdoc._util import warn
+from corpdoc.svg import load_svg
 
 
 class Logo:
@@ -59,12 +59,10 @@ class Logo:
 
         if svg and os.path.exists(svg):
             try:
-                drawing = svg2rlg(svg)
+                drawing = load_svg(svg)
             except Exception as exc:  # noqa: BLE001 - svglib / lxml raise many unrelated types
-                warn(f"logo could not be read: {svg} ({exc.__class__.__name__}: {exc})")
-                return
-            if drawing is None or drawing.width <= 0 or drawing.height <= 0:
-                warn(f"logo could not be read: {svg} (not a valid SVG)")
+                detail = "not a valid SVG" if isinstance(exc, ValueError) else str(exc)
+                warn(f"logo could not be read: {svg} ({detail})")
                 return
             self.kind = "svg"
             self.path = svg
