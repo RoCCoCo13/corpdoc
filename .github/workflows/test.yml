@@ -76,6 +76,13 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         python-version: ['3.10', '3.11', '3.12']
+        # macOS behaves like Linux for this pure-Python package, and its
+        # runners are the slowest to be assigned: one Python version there.
+        exclude:
+          - os: macos-latest
+            python-version: '3.10'
+          - os: macos-latest
+            python-version: '3.11'
 
     steps:
       - uses: actions/checkout@v7
