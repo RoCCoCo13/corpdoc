@@ -11,7 +11,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   (nested `<use>` references) could keep a render busy for minutes and use
   hundreds of MB of memory. SVG images and SVG logos were affected.
 
+### Added
+- **Footer page label.** `page_label` (frontmatter, or `defaults.page_label`
+  in the config; the frontmatter wins) is printed before the page number:
+  `page_label: "Annex A"` gives "Annex A · Page 1 of 5". For annexes that are
+  rendered as separate files and merged into one PDF.
+- **Separate numbering for the contents pages.** `sections.front_numbering:
+  roman` (config or frontmatter) numbers the pages between the unnumbered
+  front pages and the body i, ii, ... and starts the body at "Page 1 of N",
+  where N is the body page count that `max_pages` checks. The table of
+  contents prints the body page numbers. The default (`arabic`) keeps the
+  single sequence of earlier versions.
+
 ### Changed
+- **A heading no longer ends a page on its own.** A heading, or a run of
+  consecutive headings, moves to the next page unless it fits together with
+  the start of the block after it (header and first row of a table, three
+  lines of a paragraph, a whole figure). The headings right above a wide
+  table go with it onto its landscape page. Documents in which a heading used
+  to be stranded at the bottom of a page paginate differently; the body can
+  become longer by the space that is left free. Spacing is unchanged.
 - SVGs keep their size with the new svglib: one pixel is still one point, as
   for bitmaps. SVGs sized in physical units (mm, cm, in) are unchanged; an
   SVG sized in `pt` is now drawn at that size (svglib 1.x drew it 25 % larger).

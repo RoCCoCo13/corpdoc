@@ -103,12 +103,14 @@ defaults:
   version: "1.0"
   author: ""
   # max_pages: 20            # optional: warn when the body is longer
+  # page_label: "Annex A"    # optional: footer reads "Annex A · Page 1 of 5"
 
 sections:
   # Front pages. A document can override these in its frontmatter.
   cover: true
   version_history: true
   toc: true
+  # front_numbering: roman   # contents pages i, ii, ...; the body starts at page 1
 
 fonts:
   # "helvetica" — PDF built-in fonts (Western European text)

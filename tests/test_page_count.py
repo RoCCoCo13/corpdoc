@@ -64,7 +64,9 @@ def test_landscape_table_pages_count_as_body(tmp_path):
         + "\n\nEnd."
     )
     _, result, out = _render(tmp_path, md)
-    assert result.body_pages == len(pypdf.PdfReader(out).pages) - 3 == 3
+    # The heading goes onto the landscape page of its table; "End." follows
+    # on a portrait page.
+    assert result.body_pages == len(pypdf.PdfReader(out).pages) - 3 == 2
 
 
 def test_no_limit_means_no_warning(tmp_path, capsys):

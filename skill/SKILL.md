@@ -118,6 +118,7 @@ date: 2026-04-19
 author: "Your Name"
 status: "Draft"              # Draft | Review | Final | Release
 max_pages: 10                # optional: page budget for the body
+page_label: "Annex A"        # optional: footer reads "Annex A · Page 1 of 5"
 sections:                    # optional: front pages, all default to true
   cover: true
   version_history: true
@@ -132,6 +133,13 @@ error). When the user gives a page limit, set `max_pages` and write to fit it;
 if the render reports too many pages, shorten the content rather than raising
 the limit.
 
+**`page_label`** is for annexes rendered as separate files and merged later:
+each keeps its own numbering and the label says which annex a page belongs to.
+
+**Headings** are kept with the block that follows them: CorpDoc moves a heading
+to the next page when it would otherwise be the last thing on a page. Do not
+add manual spacing or page breaks for that.
+
 **`sections`** turns the front pages on or off for this document and overrides
 the company config. List only the keys you want to change, for example a short
 memo:
@@ -142,6 +150,10 @@ sections:
   version_history: false
   toc: false
 ```
+
+`sections.front_numbering: roman` numbers the table of contents i, ii, ... and
+starts the body at "Page 1 of N", with N the body page count that `max_pages`
+checks. Use it when the document has a page limit.
 
 **If you omit the frontmatter**, CorpDoc uses the first H1 as the title and the
 first H2 (if it comes right after) as the subtitle. This is perfectly fine.

@@ -9,6 +9,7 @@ from reportlab.lib.colors import HexColor
 from reportlab.lib.units import cm
 from reportlab.pdfgen import canvas
 
+from corpdoc._util import to_roman
 from corpdoc.fonts import BUILTIN_FONTS
 from corpdoc.i18n import t
 
@@ -104,7 +105,25 @@ class CorpCanvas(canvas.Canvas):
         self._draw_header(w, h, corp, accent, primary, split_n)
 
         # ── FOOTER ──
-        self._draw_footer(w, h, corp, accent, primary, split_n, pn - skip, total_pages - skip, lang)
+        number, total = self._page_numbers(pn, total_pages, skip, corp)
+        self._draw_footer(w, h, corp, accent, primary, split_n, number, total, lang)
+
+    @staticmethod
+    def _page_numbers(pn, total_pages, skip, corp):
+        """
+        Page number and total printed in the footer of physical page `pn`.
+
+        By default every page after the unnumbered ones shares one arabic
+        sequence. With `front_numbering: roman` the pages before the body
+        (the table of contents) count i, ii, ... and the body restarts at 1.
+        """
+        body_start = corp.get("body_start_page")
+        if corp.get("front_numbering") != "roman" or not body_start:
+            return pn - skip, total_pages - skip
+        front = body_start - 1 - skip
+        if pn - skip <= front:
+            return to_roman(pn - skip), to_roman(front)
+        return pn - (body_start - 1), total_pages - (body_start - 1)
 
     def _draw_header(self, w, h, corp, accent, primary, split_n):
         fonts = corp.get("fonts") or BUILTIN_FONTS
@@ -217,7 +236,12 @@ class CorpCanvas(canvas.Canvas):
         self.setFont(fonts["regular"], 7)
         self.setFillColor(HexColor("#aaaaaa"))
         # pn / total already exclude the unnumbered front pages
-        self.drawRightString(w - 2 * cm, footer_bottom, f"{pg} {pn} {of} {total}")
+        text = f"{pg} {pn} {of} {total}"
+        label = str(corp.get("page_label") or "").strip()
+        if label:
+            # e.g. "Annex A · Page 1 of 5" for annexes rendered as separate files
+            text = f"{label} · {text}"
+        self.drawRightString(w - 2 * cm, footer_bottom, text)
 
     @staticmethod
     def _group_fields(fields):
