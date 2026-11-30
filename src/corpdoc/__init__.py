@@ -12,7 +12,7 @@ Basic usage:
     doc.render('report.md', output='report.pdf')
 """
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 from corpdoc.api import CorpDoc, RenderResult
 from corpdoc.colors import assign_roles, extract_colors_from_svg

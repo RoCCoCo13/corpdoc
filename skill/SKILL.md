@@ -8,7 +8,7 @@ description: >
   CLI. Your job is to produce Markdown content with the correct structure and
   frontmatter — CorpDoc handles all visual formatting (cover, colors, logo,
   headers, footers, tables) automatically from a config file.
-version: 0.5.0
+version: 0.6.0
 license: MIT
 ---
 

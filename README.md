@@ -202,8 +202,10 @@ corpdoc/
 - [x] **v0.5** — Images, numbered lists, clickable links, optional front
   pages, page count and `max_pages`, opt-in Unicode fonts (DejaVu / custom
   TTF), local Mermaid rendering via `mmdc`
-- [ ] **v0.6** — DOCX export via Pandoc pipeline
-- [ ] **v0.7** — Template gallery (offers, reports, memos, contracts)
+- [x] **v0.6** — Headings kept with their content, footer page label, roman
+  numbering for contents pages, svglib 2.x (security fix)
+- [ ] **v0.7** — DOCX export via Pandoc pipeline
+- [ ] **v0.8** — Template gallery (offers, reports, memos, contracts)
 - [ ] **v1.0** — Stable API, PyPI release, comprehensive test suite
 
 See [CHANGELOG.md](CHANGELOG.md) for release history.
