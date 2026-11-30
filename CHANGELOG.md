@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Security
+- Requires `svglib >= 2.3.1`, which fixes CVE-2026-132275: a small crafted SVG
+  (nested `<use>` references) could keep a render busy for minutes and use
+  hundreds of MB of memory. SVG images and SVG logos were affected.
+
+### Changed
+- SVGs keep their size with the new svglib: one pixel is still one point, as
+  for bitmaps. SVGs sized in physical units (mm, cm, in) are unchanged; an
+  SVG sized in `pt` is now drawn at that size (svglib 1.x drew it 25 % larger).
+- `opacity` in SVG logos and images is now honoured (svglib 1.x ignored it),
+  so semi-transparent shapes look as designed.
+
 ## [0.5.0] — 2026-11-15
 
 Existing documents render as before: every new behaviour is additive or

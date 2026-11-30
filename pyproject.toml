@@ -35,10 +35,9 @@ dependencies = [
     "Pillow>=10.0",
     "PyYAML>=6.0",
     "mistune>=3.0",
-    # Pinned < 1.6 because 1.6.0 added a hard dep on rlpycairo → pycairo,
-    # which requires libcairo system libs (no Linux wheels exist). We only
-    # use svglib's classic svg2rlg path, which 1.5.x supports cleanly.
-    "svglib>=1.5,<1.6",
+    # >= 2.3.1 fixes CVE-2026-132275 (unbounded <use> expansion). The 2.x
+    # series no longer needs cairo (1.6.0 did, which is why it was skipped).
+    "svglib>=2.3.1,<3",
 ]
 
 [project.optional-dependencies]
