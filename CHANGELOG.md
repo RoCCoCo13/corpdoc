@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-11-30
+
 ### Security
 - Requires `svglib >= 2.3.1`, which fixes CVE-2026-132275: a small crafted SVG
   (nested `<use>` references) could keep a render busy for minutes and use

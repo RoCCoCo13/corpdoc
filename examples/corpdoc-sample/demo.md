@@ -2,7 +2,7 @@
 title: "CorpDoc Demo"
 subtitle: "Showcase of all CorpDoc features"
 reference: "DEMO-001"
-version: "0.5.0"
+version: "0.6.0"
 author: "CorpDoc Team"
 status: "Release"
 ---
